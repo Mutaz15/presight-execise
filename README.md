@@ -117,3 +117,78 @@ Please provide:
 - A `Dockerfile` and `docker-compose.yml`.
 - Instructions for setup, database seeding, and running locally.
 - Instructions for running with Docker Compose.
+
+## Implementation
+
+The repository uses TypeScript throughout, React 19 with Vite and Tailwind CSS v4 in `client`, and Express 5 with `better-sqlite3` in `server`. The database is a local SQLite file and is the source of truth. The seed data is deterministic synthetic data, so the same 1,000 people are produced on every seed.
+
+### Prerequisites
+
+- Node.js 22 LTS or newer
+- npm 10 or newer
+- Docker Desktop for the Compose workflow
+
+No separate SQLite server is required. SQLite is embedded in the API process.
+
+### Local development
+
+Install dependencies from the repository root:
+
+```bash
+npm install
+```
+
+Create or reset the local database:
+
+```bash
+npm run seed
+```
+
+Run the API and client together:
+
+```bash
+npm run dev
+```
+
+The client is available at `http://localhost:5173` and the API at `http://localhost:3001`. The client Vite server proxies `/api` requests to the API.
+
+The API allows the Vite client origin by default. Set `CLIENT_ORIGIN` when hosting the client at another origin.
+
+Useful checks:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+### API
+
+`GET /api/users` returns paginated users. Query parameters are `search`, repeated `nationality` values, repeated `hobby` values, `sort`, `direction`, `page`, and `limit`.
+
+```text
+/api/users?search=Amara&nationality=Indian&hobby=Yoga&sort=age&direction=desc&page=1&limit=24
+```
+
+Multiple nationalities use OR semantics. Multiple hobbies use AND semantics. Search and both filter groups apply together. Results are ordered with `id` as a final ascending tie-breaker.
+
+`GET /api/filters/hobbies` and `GET /api/filters/nationalities` accept the same active filter parameters and return up to 20 `{ "value": string, "count": number }` values. Counts are calculated from the active filtered result set.
+
+`GET /api/health` returns `{ "status": "ok" }`.
+
+### Docker Compose
+
+Build and start both services:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080`. Nginx serves the built client and proxies `/api` to the server container. The server is also available on `http://localhost:3001` for API inspection. SQLite data is stored in the named `directory-data` volume and survives container restarts.
+
+To stop the services:
+
+```bash
+docker compose down
+```
+
+To remove the persisted database as well, use `docker compose down -v`.

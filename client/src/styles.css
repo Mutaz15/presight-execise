@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+  --color-ink: #202522;
+  --color-canvas: #f6f4ef;
+  --color-accent: #d45c3d;
+  --color-accent-dark: #b64931;
+  --color-accent-soft: #f8e6df;
+  --color-accent-chip: #f3d9d0;
+  --color-muted: #758078;
+  --color-muted-deep: #68736c;
+  --color-faint: #9aa39d;
+  --color-line: #d9ddd5;
+  --color-card-line: #dfe2dd;
+  --color-panel-line: #e4e7e1;
+  --color-chip: #edf0e9;
+}
+
+/* Not expressible as a Tailwind utility. */
+.user-scroller {
+  scrollbar-color: #b7c0b8 transparent;
+}

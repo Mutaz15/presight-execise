@@ -9,9 +9,13 @@
     "server"
   ],
   "scripts": {
-    "start": "lerna run start"
+    "dev": "concurrently \"npm run dev --workspace client\" \"npm run dev --workspace server\"",
+    "build": "npm run build --workspace client && npm run build --workspace server",
+    "typecheck": "npm run typecheck --workspace client && npm run typecheck --workspace server",
+    "seed": "npm run seed --workspace server",
+    "start": "npm run start --workspace server"
   },
   "devDependencies": {
-    "lerna": "~8.2.1"
+    "concurrently": "^9.1.2"
   }
 }
