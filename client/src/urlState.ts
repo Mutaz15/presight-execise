@@ -22,7 +22,8 @@ export function readQueryState(): QueryState {
 
 export function buildQueryString(state: QueryState, page = 1) {
   const params = new URLSearchParams();
-  if (state.search) params.set('search', state.search);
+  const search = state.search.trim().replace(/\s+/g, ' ');
+  if (search) params.set('search', search);
   state.nationalities.forEach((value) => params.append('nationality', value));
   state.hobbies.forEach((value) => params.append('hobby', value));
   params.set('sort', state.sort);

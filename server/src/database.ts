@@ -16,7 +16,7 @@ export function initializeDatabase() {
       avatar TEXT NOT NULL,
       first_name TEXT NOT NULL,
       last_name TEXT NOT NULL,
-      age INTEGER NOT NULL CHECK (age BETWEEN 18 AND 90),
+      date_of_birth TEXT NOT NULL CHECK (date(date_of_birth, '+0 days') IS date_of_birth),
       nationality TEXT NOT NULL
     );
 

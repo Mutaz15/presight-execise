@@ -122,6 +122,8 @@ Please provide:
 
 The repository uses TypeScript throughout, React 19 with Vite and Tailwind CSS v4 in `client`, and Express 5 with `better-sqlite3` in `server`. The database is a local SQLite file and is the source of truth. The seed data is deterministic synthetic data, so the same 1,000 people are produced on every seed.
 
+Users' synthetic dates of birth are stored in SQLite; the API calculates their ages using the current UTC date. A February 29 birthday is treated as February 28 in non-leap years. Generated birth dates preserve the seeded ages on the day of seeding, so they can differ if reseeded on a different UTC date.
+
 ### Prerequisites
 
 - Node.js 22 LTS or newer
@@ -143,6 +145,8 @@ Create or reset the local database:
 ```bash
 npm run seed
 ```
+
+If the database was created with the older age-based schema, first delete the SQLite database and its sidecar files in `server/data/` (or the configured `DATA_DIR`). Seeding resets data but does not change an existing schema.
 
 Run the API and client together:
 
@@ -192,3 +196,4 @@ docker compose down
 ```
 
 To remove the persisted database as well, use `docker compose down -v`.
+This is also required before starting Compose with an older age-based database.

@@ -1,6 +1,16 @@
 import { database } from './database.js';
 import { SORT_FIELDS, type DirectoryQuery, type FacetValue, type SortDirection, type SortField, type UserRecord } from './types.js';
 
+const AGE_EXPRESSION = `
+  CAST(strftime('%Y', @today) AS INTEGER) - CAST(strftime('%Y', date_of_birth) AS INTEGER)
+  - CASE
+      WHEN substr(date_of_birth, 6, 5) = '02-29'
+        AND substr(@today, 6, 5) = '02-28'
+        AND strftime('%m-%d', @today, '+1 day') = '03-01' THEN 0
+      ELSE substr(@today, 6, 5) < substr(date_of_birth, 6, 5)
+    END
+`;
+
 function getValues(input: unknown): string[] {
   if (typeof input === 'string') return input.split(',').map((value) => value.trim()).filter(Boolean);
   if (Array.isArray(input)) return input.flatMap((value) => typeof value === 'string' ? value.split(',') : []).map((value) => value.trim()).filter(Boolean);
@@ -19,7 +29,7 @@ export function parseQuery(query: Record<string, unknown>): DirectoryQuery {
   const page = getPositiveInteger(query.page, 1, 100_000);
   const limit = getPositiveInteger(query.limit, 24, 50);
   return {
-    search: typeof query.search === 'string' ? query.search.trim() : '',
+    search: typeof query.search === 'string' ? query.search.trim().replace(/\s+/g, ' ') : '',
     nationalities: getValues(query.nationality),
     hobbies: getValues(query.hobby),
     sort,
@@ -33,7 +43,7 @@ function buildFilter(query: DirectoryQuery) {
   const clauses: string[] = [];
   const params: Record<string, string | number> = {};
   if (query.search) {
-    clauses.push("(first_name LIKE @search ESCAPE '\\' OR last_name LIKE @search ESCAPE '\\')");
+    clauses.push("(first_name LIKE @search ESCAPE '\\' OR last_name LIKE @search ESCAPE '\\' OR (first_name || ' ' || last_name) LIKE @search ESCAPE '\\')");
     params.search = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
   }
   if (query.nationalities.length) {
@@ -53,15 +63,15 @@ function buildFilter(query: DirectoryQuery) {
 
 export function findUsers(query: DirectoryQuery) {
   const filter = buildFilter(query);
-  const orderColumn = query.sort === 'age' ? 'age' : query.sort;
+  const today = new Date().toISOString().slice(0, 10);
   const offset = (query.page - 1) * query.limit;
   const users = database.prepare(`
-    SELECT id, avatar, first_name, last_name, age, nationality
+    SELECT id, avatar, first_name, last_name, ${AGE_EXPRESSION} AS age, nationality
     FROM users
     ${filter.sql}
-    ORDER BY ${orderColumn} ${query.direction === 'desc' ? 'DESC' : 'ASC'}, id ASC
+    ORDER BY ${query.sort} ${query.direction === 'desc' ? 'DESC' : 'ASC'}, id ASC
     LIMIT @limit OFFSET @offset
-  `).all({ ...filter.params, limit: query.limit, offset }) as Omit<UserRecord, 'hobbies'>[];
+  `).all({ ...filter.params, today, limit: query.limit, offset }) as Omit<UserRecord, 'hobbies'>[];
   const total = (database.prepare(`SELECT COUNT(*) AS count FROM users ${filter.sql}`).get(filter.params) as { count: number }).count;
   const hobbiesByUser = database.prepare(`
     SELECT uh.user_id, h.name FROM user_hobbies uh JOIN hobbies h ON h.id = uh.hobby_id
