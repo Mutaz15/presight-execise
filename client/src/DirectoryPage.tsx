@@ -113,70 +113,72 @@ export function DirectoryPage() {
           />
         </aside>
 
-        <section className="min-w-0">
-          <div className="flex min-h-[78px] items-center justify-between">
-            <div>
-              <p className="mb-[7px] text-[11px] font-bold tracking-[0.15em] text-accent">DIRECTORY RESULTS</p>
-              <h2 className="m-0 font-display text-[25px] font-semibold max-[760px]:text-[21px]">{loading ? 'Loading people' : `${total.toLocaleString()} people`}</h2>
+        <section className="relative min-w-0">
+          <div className="min-[761px]:absolute min-[761px]:inset-0 min-[761px]:flex min-[761px]:flex-col">
+            <div className="flex min-h-[78px] items-center justify-between">
+              <div>
+                <p className="mb-[7px] text-[11px] font-bold tracking-[0.15em] text-accent">DIRECTORY RESULTS</p>
+                <h2 className="m-0 font-display text-[25px] font-semibold max-[760px]:text-[21px]">{loading ? 'Loading people' : `${total.toLocaleString()} people`}</h2>
+              </div>
+              {activeCount > 0 && (
+                <div className="flex flex-wrap justify-end gap-[5px] max-[760px]:max-w-[55%]">
+                  {[...state.hobbies, ...state.nationalities].map((value) => (
+                    <button
+                      key={value}
+                      className="cursor-pointer rounded-[2px] border-0 bg-accent-chip px-2 py-[6px] text-[11px] text-accent-dark"
+                      onClick={() => updateState((current) => ({
+                        ...current,
+                        hobbies: current.hobbies.filter((item) => item !== value),
+                        nationalities: current.nationalities.filter((item) => item !== value),
+                      }))}
+                    >
+                      {value} x
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            {activeCount > 0 && (
-              <div className="flex flex-wrap justify-end gap-[5px] max-[760px]:max-w-[55%]">
-                {[...state.hobbies, ...state.nationalities].map((value) => (
-                  <button
-                    key={value}
-                    className="cursor-pointer rounded-[2px] border-0 bg-accent-chip px-2 py-[6px] text-[11px] text-accent-dark"
-                    onClick={() => updateState((current) => ({
-                      ...current,
-                      hobbies: current.hobbies.filter((item) => item !== value),
-                      nationalities: current.nationalities.filter((item) => item !== value),
-                    }))}
-                  >
-                    {value} x
-                  </button>
-                ))}
+
+            {error && (
+              <div className="flex min-h-[330px] flex-col items-center justify-center gap-[9px] border-t border-line text-center text-muted min-[761px]:min-h-0 min-[761px]:flex-1">
+                <strong className="font-display text-[18px] font-semibold text-ink">Could not load the directory.</strong>
+                <button className="cursor-pointer border-0 bg-transparent text-accent" onClick={() => updateState((current) => ({ ...current }))}>Try again</button>
+              </div>
+            )}
+
+            {!error && !loading && !users.length && (
+              <div className="flex min-h-[330px] flex-col items-center justify-center gap-[9px] border-t border-line text-center text-muted min-[761px]:min-h-0 min-[761px]:flex-1">
+                <strong className="font-display text-[18px] font-semibold text-ink">No one matches this view.</strong>
+                <span>Try removing a filter or searching for another name.</span>
+              </div>
+            )}
+
+            {!error && (loading || users.length > 0) && (
+              <div
+                ref={scrollRef}
+                className="user-scroller h-[65dvh] min-h-0 overflow-auto border-t border-line min-[761px]:h-auto min-[761px]:flex-1"
+                onScroll={(event) => {
+                  const element = event.currentTarget;
+                  if (element.scrollHeight - element.scrollTop - element.clientHeight < 480) void loadMore();
+                }}
+              >
+                <div className="relative w-full" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
+                  {rowVirtualizer.getVirtualItems().map((virtualRow) => (
+                    <div
+                      className="absolute inset-x-0 top-0 w-full px-0 py-3"
+                      key={virtualRow.key}
+                      data-index={virtualRow.index}
+                      ref={rowVirtualizer.measureElement}
+                      style={{ transform: `translateY(${virtualRow.start}px)` }}
+                    >
+                      {loading && !users.length ? <CardSkeleton /> : <UserCard user={users[virtualRow.index]} />}
+                    </div>
+                  ))}
+                </div>
+                {loadingMore && <div className="p-[18px] text-center text-xs text-muted">Loading more people...</div>}
               </div>
             )}
           </div>
-
-          {error && (
-            <div className="flex min-h-[330px] flex-col items-center justify-center gap-[9px] border-t border-line text-center text-muted">
-              <strong className="font-display text-[18px] font-semibold text-ink">Could not load the directory.</strong>
-              <button className="cursor-pointer border-0 bg-transparent text-accent" onClick={() => updateState((current) => ({ ...current }))}>Try again</button>
-            </div>
-          )}
-
-          {!error && !loading && !users.length && (
-            <div className="flex min-h-[330px] flex-col items-center justify-center gap-[9px] border-t border-line text-center text-muted">
-              <strong className="font-display text-[18px] font-semibold text-ink">No one matches this view.</strong>
-              <span>Try removing a filter or searching for another name.</span>
-            </div>
-          )}
-
-          {!error && (loading || users.length > 0) && (
-            <div
-              ref={scrollRef}
-              className="user-scroller h-[600px] overflow-auto border-t border-line max-[760px]:h-[560px]"
-              onScroll={(event) => {
-                const element = event.currentTarget;
-                if (element.scrollHeight - element.scrollTop - element.clientHeight < 480) void loadMore();
-              }}
-            >
-              <div className="relative w-full" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => (
-                  <div
-                    className="absolute inset-x-0 top-0 w-full px-0 py-3"
-                    key={virtualRow.key}
-                    data-index={virtualRow.index}
-                    ref={rowVirtualizer.measureElement}
-                    style={{ transform: `translateY(${virtualRow.start}px)` }}
-                  >
-                    {loading && !users.length ? <CardSkeleton /> : <UserCard user={users[virtualRow.index]} />}
-                  </div>
-                ))}
-              </div>
-              {loadingMore && <div className="p-[18px] text-center text-xs text-muted">Loading more people...</div>}
-            </div>
-          )}
         </section>
       </div>
     </main>
